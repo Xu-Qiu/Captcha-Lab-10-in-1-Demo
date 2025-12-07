@@ -1,0 +1,2538 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10 种验证码演示</title>
+  <style>
+    :root {
+      --bg: #0b1224;
+      --panel: rgba(255, 255, 255, 0.04);
+      --panel-strong: rgba(255, 255, 255, 0.08);
+      --accent: #7dd3fc;
+      --accent-strong: #38bdf8;
+      --text: #e6edf7;
+      --muted: #8ea0c2;
+      --success: #3dd68c;
+      --fail: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Gill Sans", "Avenir Next", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(91, 210, 255, 0.08), transparent 32%),
+                  radial-gradient(circle at 80% 10%, rgba(248, 113, 113, 0.12), transparent 30%),
+                  linear-gradient(145deg, #080e1a, #0d1226 50%, #0c1020);
+      color: var(--text);
+    }
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+    .hero {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--accent);
+      letter-spacing: 0.02em;
+      font-weight: 600;
+      width: fit-content;
+    }
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 840px;
+      line-height: 1.6;
+    }
+    .grid { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-strong);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      display: none;
+      gap: 12px;
+    }
+    .card.active { display: grid; }
+    .switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--panel-strong);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .card header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.12);
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      border: 1px solid rgba(125, 211, 252, 0.25);
+    }
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #0c1020;
+      font-weight: 700;
+      padding: 10px 14px;
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+    }
+    button.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--panel-strong);
+      font-weight: 600;
+    }
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(0); filter: brightness(0.96); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-strong);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .status.hint { color: var(--muted); }
+    .status.success { color: var(--success); }
+    .status.fail { color: var(--fail); }
+    .canvas-box, .shape-grid, .drag-grid, .number-cloud {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 220px;
+      height: auto;
+      background: #0d1326;
+      border-radius: 10px;
+      margin: 0 auto;
+      display: block;
+    }
+    #slider-preview {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      background: #0b1224;
+    }
+    #click-canvas {
+      width: 100%;
+      max-width: 900px;
+      height: auto;
+    }
+    #order-canvas {
+      max-width: 900px;
+      height: auto;
+    }
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(86px, 1fr));
+      gap: 10px;
+    }
+    .shape {
+      position: relative;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-strong);
+      background: rgba(255, 255, 255, 0.02);
+      display: grid;
+      place-items: center;
+      min-height: 82px;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .shape.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.2);
+    }
+    .shape svg { pointer-events: none; }
+    .slider-area {
+      display: grid;
+      gap: 12px;
+      position: relative;
+    }
+    .slider-visual {
+      position: relative;
+      height: 52px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.25), rgba(56, 189, 248, 0.08));
+      overflow: hidden;
+      border: 1px solid var(--panel-strong);
+    }
+    .slider-gap {
+      position: absolute;
+      top: 0;
+      width: 38px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 1px dashed rgba(255, 255, 255, 0.4);
+      border-right: 1px dashed rgba(255, 255, 255, 0.4);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .slider-piece {
+      position: absolute;
+      top: 6px;
+      height: 40px;
+      width: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      transform: translateX(-50%);
+      transition: left 80ms ease;
+    }
+    .slider-visual::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.08), transparent 50%);
+      opacity: 0.7;
+    }
+    input[type="range"] {
+      position: absolute;
+      inset: 0;
+      height: 52px;
+      width: 100%;
+      accent-color: var(--accent-strong);
+      z-index: 3;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .inline button { flex: 1 1 auto; }
+    .draggables {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .drag-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--panel-strong);
+      cursor: grab;
+      user-select: none;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .dropzone {
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 70px;
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch {
+      position: absolute;
+      inset: 0;
+      opacity: 0.25;
+    }
+    .zone-label {
+      position: relative;
+      font-weight: 600;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .option-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-strong);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .radio-group {
+      display: grid;
+      gap: 8px;
+    }
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-strong);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .radio-item input {
+      accent-color: var(--accent-strong);
+      width: 18px;
+      height: 18px;
+    }
+    .radio-label {
+      font-size: 14px;
+      color: var(--text);
+    }
+    .log-box {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-strong);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 160px;
+      overflow: auto;
+      white-space: pre-line;
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 26px; }
+      .switcher { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">Captcha Lab · 10 种题型</div>
+      <h1>生成并试玩 10 种验证码</h1>
+      <p>全部纯前端演示，每种验证码都可以「换一题」和「验证」。代码生成简单、可读、可扩展，便于接入真实业务逻辑。</p>
+    </header>
+
+    <div class="switcher">
+      <button class="secondary" id="prev-type">上一题型</button>
+      <select id="type-select" style="flex:1;min-width:200px;"></select>
+      <button class="secondary" id="next-type">下一题型</button>
+      <button id="refresh-active">刷新当前</button>
+    </div>
+
+    <div class="grid">
+      <section class="card" id="text-card">
+        <header>
+          <h3>1. 文字识别验证码</h3>
+          <div class="pill">Canvas 渲染</div>
+        </header>
+        <p class="desc">随机字符 + 噪点 + 扭曲，模拟常见图片验证码。</p>
+        <div class="canvas-box">
+          <canvas id="text-canvas" width="200" height="80"></canvas>
+        </div>
+        <input id="text-input" placeholder="请输入图中字符">
+        <div class="inline">
+          <button class="secondary" id="text-refresh">换一张</button>
+          <button id="text-check">验证</button>
+          <button id="text-agent" class="secondary">Agent 运行</button>
+        </div>
+        <div class="status" id="text-status"></div>
+        <div class="log-box" id="text-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="shape-card">
+        <header>
+          <h3>2. 图形选择验证码</h3>
+          <div class="pill">多选</div>
+        </header>
+        <p class="desc">提示「选出所有 X」，多图形混排，需要全选才能通过。</p>
+        <div id="shape-instruction"></div>
+        <div class="shape-grid" id="shape-grid"></div>
+        <div class="inline">
+          <button class="secondary" id="shape-refresh">换一组</button>
+          <button id="shape-check">验证</button>
+          <button id="shape-agent" class="secondary">Agent 运行</button>
+        </div>
+        <div class="status" id="shape-status"></div>
+        <div class="log-box" id="shape-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="slider-card">
+        <header>
+          <h3>3. 滑块验证码</h3>
+          <div class="pill">对齐验证</div>
+        </header>
+        <p class="desc">拖动滑块对齐缺口，容忍小范围误差。</p>
+        <div class="slider-area">
+          <div class="slider-visual">
+            <div class="slider-gap" id="slider-gap"></div>
+            <div class="slider-piece" id="slider-piece" aria-hidden="true"></div>
+          </div>
+          <input type="range" id="slider-range" min="0" max="100" value="0">
+        </div>
+      <div class="inline">
+        <button class="secondary" id="slider-refresh">换一题</button>
+        <button id="slider-check">验证</button>
+        <button class="secondary" id="slider-agent">Agent 运行</button>
+      </div>
+      <div class="status" id="slider-status"></div>
+      <div class="canvas-box" id="slider-preview-wrap" style="margin-top:8px; display:none;">
+        <canvas id="slider-preview" width="420" height="140"></canvas>
+      </div>
+      <div class="log-box" id="slider-log" aria-live="polite"></div>
+    </section>
+
+      <section class="card" id="click-card">
+        <header>
+          <h3>4. 点击式验证码</h3>
+          <div class="pill">单选 · 定位</div>
+        </header>
+        <p class="desc">按提示点击指定形状，验证坐标与形状匹配。</p>
+        <div id="click-instruction"></div>
+        <div class="canvas-box">
+          <canvas id="click-canvas" width="900" height="480"></canvas>
+        </div>
+        <div class="inline">
+          <button class="secondary" id="click-refresh">换一题</button>
+          <button id="click-check">验证</button>
+          <button id="click-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="click-status"></div>
+        <div class="log-box" id="click-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="math-card">
+        <header>
+          <h3>5. 数字运算验证码</h3>
+          <div class="pill">口算</div>
+        </header>
+        <p class="desc">简单四则运算，防止机器人快速提交。</p>
+        <div id="math-question" class="desc" style="font-weight:700;color:#f5f7ff;"></div>
+        <input id="math-input" placeholder="输入结果">
+        <div class="inline">
+          <button class="secondary" id="math-refresh">换一题</button>
+          <button id="math-check">验证</button>
+          <button id="math-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="math-status"></div>
+        <div class="log-box" id="math-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="three-card">
+        <header>
+          <h3>6. 3D 验证码</h3>
+          <div class="pill">视觉立体</div>
+        </header>
+        <p class="desc">文字带 3D 旋转和阴影，手工辨认输入。</p>
+        <div class="canvas-box" style="height:auto;display:grid;place-items:center;">
+          <canvas id="three-canvas" width="320" height="140" style="width:100%;max-width:360px;height:auto;border-radius:12px;"></canvas>
+        </div>
+        <input id="three-input" placeholder="输入看到的字符">
+        <div class="inline">
+          <button class="secondary" id="three-refresh">换一张</button>
+          <button id="three-check">验证</button>
+          <button id="three-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="three-status"></div>
+        <div class="log-box" id="three-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="logic-card">
+        <header>
+          <h3>7. 逻辑题验证码</h3>
+          <div class="pill">判断推理</div>
+        </header>
+        <p class="desc">给出一段逻辑描述，选择合理的结论。</p>
+        <div id="logic-question" class="desc" style="font-weight:700;color:#fefefe;"></div>
+        <div class="radio-group" id="logic-options"></div>
+        <div class="inline">
+          <button class="secondary" id="logic-refresh">换一题</button>
+          <button id="logic-check">验证</button>
+          <button id="logic-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="logic-status"></div>
+        <div class="log-box" id="logic-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="drag-card">
+        <header>
+          <h3>8. 拖拽匹配验证码</h3>
+          <div class="pill">拖放</div>
+        </header>
+        <p class="desc">把文字拖到对应颜色区域，匹配正确才通过。</p>
+        <div class="drag-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">
+          <div class="dropzone" data-drop="blue">
+            <div class="swatch" style="background:#38bdf8;"></div>
+            <div class="zone-label">蓝色</div>
+          </div>
+          <div class="dropzone" data-drop="green">
+            <div class="swatch" style="background:#22c55e;"></div>
+            <div class="zone-label">绿色</div>
+          </div>
+          <div class="dropzone" data-drop="orange">
+            <div class="swatch" style="background:#fb923c;"></div>
+            <div class="zone-label">橙色</div>
+          </div>
+        </div>
+        <div class="draggables" id="drag-items"></div>
+        <div class="inline">
+          <button class="secondary" id="drag-refresh">重排</button>
+          <button id="drag-check">验证</button>
+          <button id="drag-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="drag-status"></div>
+        <div class="log-box" id="drag-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="order-card">
+        <header>
+          <h3>9. 顺序点击验证码</h3>
+          <div class="pill">序列</div>
+        </header>
+        <p class="desc">按 1 → N 的顺序点击散落的数字按钮。</p>
+        <div class="canvas-box" id="order-canvas-wrap" style="width:100%;">
+          <canvas id="order-canvas" width="900" height="480" style="width:100%;height:auto;border-radius:12px;"></canvas>
+        </div>
+        <div class="inline">
+          <button class="secondary" id="order-refresh">重排</button>
+          <button id="order-check">验证</button>
+          <button id="order-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="order-status"></div>
+        <div class="log-box" id="order-log" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="semantic-card">
+        <header>
+          <h3>10. 语义理解验证码</h3>
+          <div class="pill">语义匹配</div>
+        </header>
+        <p class="desc">选择与语义最贴近的选项，考察理解而非纯模式。</p>
+        <div id="semantic-question" class="desc" style="font-weight:700;color:#fefefe;"></div>
+        <div class="options" id="semantic-options"></div>
+        <div class="inline">
+          <button class="secondary" id="semantic-refresh">换一题</button>
+          <button id="semantic-agent">Agent 运行</button>
+        </div>
+        <div class="status" id="semantic-status"></div>
+        <div class="log-box" id="semantic-log" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const refreshers = {};
+    const registerRefresh = (key, fn) => { refreshers[key] = fn; };
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[rand(0, arr.length - 1)];
+    const randomCode = (len) => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: len }, () => chars[rand(0, chars.length - 1)]).join("");
+    };
+    const setStatus = (el, ok, msg) => {
+      el.classList.remove("success", "fail", "hint");
+      if (!msg) { el.textContent = ""; return; }
+      if (ok === null) {
+        el.textContent = msg;
+        el.classList.add("hint");
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add(ok ? "success" : "fail");
+    };
+
+    // 1. 文字识别
+    (() => {
+      const canvas = document.getElementById("text-canvas");
+      const ctx = canvas.getContext("2d");
+      const input = document.getElementById("text-input");
+      const status = document.getElementById("text-status");
+      const logBox = document.getElementById("text-log");
+      const agentBtn = document.getElementById("text-agent");
+      const pendingTimers = [];
+      const buffer = document.createElement("canvas");
+      buffer.width = canvas.width;
+      buffer.height = canvas.height;
+      const bctx = buffer.getContext("2d");
+      let code = "";
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) {
+          const t = pendingTimers.pop();
+          clearTimeout(t);
+        }
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line, idx) => {
+          const t = setTimeout(() => {
+            logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+          }, idx * 400);
+          pendingTimers.push(t);
+        });
+      };
+
+      const draw = () => {
+        code = randomCode(5);
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+        bctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const bg = bctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        bg.addColorStop(0, "#0d1328");
+        bg.addColorStop(1, "#0a0f1f");
+        bctx.fillStyle = bg;
+        bctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 14; i++) {
+          bctx.strokeStyle = `rgba(${rand(120, 255)},${rand(120, 255)},${rand(120, 255)},0.18)`;
+          bctx.lineWidth = 1;
+          bctx.beginPath();
+          bctx.moveTo(-10, rand(0, canvas.height));
+          bctx.bezierCurveTo(
+            rand(20, canvas.width - 20),
+            rand(0, canvas.height),
+            rand(20, canvas.width - 20),
+            rand(0, canvas.height),
+            canvas.width + 10,
+            rand(0, canvas.height)
+          );
+          bctx.stroke();
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const cx = rand(0, canvas.width);
+          const cy = rand(0, canvas.height);
+          const radius = rand(10, 18);
+          bctx.strokeStyle = `rgba(${rand(120, 255)},${rand(120, 255)},${rand(120, 255)},0.16)`;
+          bctx.lineWidth = 2;
+          bctx.beginPath();
+          bctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          bctx.stroke();
+        }
+
+        for (let i = 0; i < code.length; i++) {
+          const ch = code[i];
+          const fontSize = rand(24, 30);
+          const shearX = rand(-8, 8) / 100;
+          const shearY = rand(-6, 6) / 100;
+          bctx.save();
+          const baseX = 16 + i * 30 + rand(-2, 4);
+          const baseY = rand(32, 66);
+          bctx.translate(baseX, baseY);
+          bctx.transform(1, shearY, shearX, 1, 0, 0);
+          bctx.rotate((Math.PI / 180) * rand(-16, 16));
+          bctx.font = `${fontSize}px "Trebuchet MS", "SF Pro Display", "Menlo", sans-serif`;
+          const gradient = bctx.createLinearGradient(-20, -20, 20, 20);
+          gradient.addColorStop(0, `hsl(${rand(180, 260)},78%,72%)`);
+          gradient.addColorStop(1, `hsl(${rand(20, 120)},78%,62%)`);
+          bctx.fillStyle = gradient;
+          bctx.shadowColor = "rgba(0,0,0,0.4)";
+          bctx.shadowBlur = 8;
+          bctx.fillText(ch, -10, 10);
+          bctx.restore();
+        }
+
+        for (let i = 0; i < 36; i++) {
+          bctx.fillStyle = `rgba(${rand(80, 240)},${rand(80, 240)},${rand(80, 240)},0.28)`;
+          bctx.fillRect(rand(0, canvas.width), rand(0, canvas.height), rand(1, 3), rand(1, 3));
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0a1020";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const amplitude1 = rand(2, 4);
+        const amplitude2 = rand(1, 3);
+        const freq1 = rand(1, 3);
+        const freq2 = rand(1, 2);
+        const phase = Math.random() * Math.PI * 2;
+        for (let y = 0; y < canvas.height; y++) {
+          const offset =
+            Math.sin((y / canvas.height) * freq1 * Math.PI * 2 + phase) * amplitude1 +
+            Math.cos((y / canvas.height) * freq2 * Math.PI * 2 + phase / 2) * amplitude2;
+          ctx.drawImage(buffer, 0, y, canvas.width, 1, offset, y, canvas.width, 1);
+        }
+
+        for (let i = 0; i < 18; i++) {
+          ctx.globalAlpha = 0.45;
+          ctx.fillStyle = `rgba(${rand(120, 220)},${rand(120, 220)},${rand(120, 220)},0.14)`;
+          const w = rand(10, 22);
+          const h = rand(2, 5);
+          ctx.save();
+          ctx.translate(rand(0, canvas.width), rand(0, canvas.height));
+          ctx.rotate((Math.PI / 180) * rand(0, 180));
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+        input.value = "";
+        while (pendingTimers.length) {
+          const t = pendingTimers.pop();
+          clearTimeout(t);
+        }
+        logBox.textContent = "";
+        setStatus(status, null, "5 位字符，点击图片或“换一张”刷新");
+      };
+
+      canvas.addEventListener("click", draw);
+      document.getElementById("text-refresh").addEventListener("click", draw);
+      document.getElementById("text-check").addEventListener("click", () => {
+        const ok = input.value.trim().toUpperCase() === code;
+        if (ok) {
+          setStatus(status, true, "通过");
+        } else {
+          setStatus(status, false, "不匹配，可重试或点击图片/按钮换题");
+        }
+      });
+      const runAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        try {
+          const imgData = canvas.toDataURL("image/png");
+          const res = await fetch("/api/solve-text-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imgData }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const payload = await res.json();
+          const final = payload.final || "";
+          input.value = final;
+          if (Array.isArray(payload.transcript)) {
+            renderTranscript(payload.transcript);
+          } else {
+            logBox.textContent = "Agent 已达成共识，正在提交";
+          }
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请手动输入或重试");
+            return;
+          }
+          setStatus(status, null, "Agent 已达成共识，正在提交");
+          document.getElementById("text-check").click();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动输入");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runAgents);
+      registerRefresh("text", draw);
+      draw();
+    })();
+
+    // 绘制图形 SVG
+    const shapeSVG = (shape, color) => {
+      const stroke = "rgba(255,255,255,0.45)";
+      switch (shape) {
+        case "circle":
+          return `<svg viewBox="0 0 100 100" width="60" height="60"><circle cx="50" cy="50" r="35" fill="${color}" stroke="${stroke}" stroke-width="6"/></svg>`;
+        case "triangle":
+          return `<svg viewBox="0 0 100 100" width="60" height="60"><polygon points="50,18 82,82 18,82" fill="${color}" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/></svg>`;
+        case "square":
+          return `<svg viewBox="0 0 100 100" width="60" height="60"><rect x="20" y="20" width="60" height="60" rx="8" fill="${color}" stroke="${stroke}" stroke-width="6"/></svg>`;
+        case "star":
+          return `<svg viewBox="0 0 100 100" width="60" height="60"><polygon points="50,12 62,38 90,40 68,58 74,86 50,70 26,86 32,58 10,40 38,38" fill="${color}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/></svg>`;
+        case "hexagon":
+          return `<svg viewBox="0 0 100 100" width="60" height="60"><polygon points="30,16 70,16 88,50 70,84 30,84 12,50" fill="${color}" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/></svg>`;
+        default:
+          return "";
+      }
+    };
+
+    // 2. 图形选择
+    (() => {
+      const grid = document.getElementById("shape-grid");
+      const status = document.getElementById("shape-status");
+      const instruction = document.getElementById("shape-instruction");
+      const agentBtn = document.getElementById("shape-agent");
+      const logBox = document.getElementById("shape-log");
+      const shapes = ["circle", "triangle", "square", "star", "hexagon"];
+      const palette = ["#38bdf8", "#fb7185", "#facc15", "#22c55e", "#c084fc"];
+      const agentCanvas = document.createElement("canvas");
+      agentCanvas.width = 360;
+      agentCanvas.height = 360;
+      const actx = agentCanvas.getContext("2d");
+      const pendingTimers = [];
+      let data = [];
+      let target = "circle";
+      let targetTotal = 0;
+
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line, idx) => {
+          const t = setTimeout(() => {
+            logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+          }, idx * 300);
+          pendingTimers.push(t);
+        });
+      };
+
+      const drawShapeCtx = (ctx, shape, cx, cy, size, color) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (shape === "circle") {
+          ctx.arc(0, 0, size, 0, Math.PI * 2);
+        } else if (shape === "triangle") {
+          ctx.moveTo(0, -size);
+          ctx.lineTo(size, size);
+          ctx.lineTo(-size, size);
+          ctx.closePath();
+        } else if (shape === "square") {
+          ctx.rect(-size, -size, size * 2, size * 2);
+        } else if (shape === "star") {
+          const spikes = 5;
+          const outer = size;
+          const inner = size * 0.45;
+          let rot = Math.PI / 2 * 3;
+          let x = 0;
+          let y = 0;
+          ctx.moveTo(0, -outer);
+          for (let i = 0; i < spikes; i++) {
+            x = Math.cos(rot) * outer;
+            y = Math.sin(rot) * outer;
+            ctx.lineTo(x, y);
+            rot += Math.PI / spikes;
+            x = Math.cos(rot) * inner;
+            y = Math.sin(rot) * inner;
+            ctx.lineTo(x, y);
+            rot += Math.PI / spikes;
+          }
+          ctx.lineTo(0, -outer);
+          ctx.closePath();
+        } else if (shape === "hexagon") {
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            const x = Math.cos(angle) * size;
+            const y = Math.sin(angle) * size;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const drawAgentCanvas = () => {
+        actx.clearRect(0, 0, agentCanvas.width, agentCanvas.height);
+        actx.fillStyle = "#0d1324";
+        actx.fillRect(0, 0, agentCanvas.width, agentCanvas.height);
+        const pad = 24;
+        const cell = (agentCanvas.width - pad * 2) / 3;
+        actx.strokeStyle = "rgba(255,255,255,0.18)";
+        actx.lineWidth = 2;
+        for (let i = 1; i <= 2; i++) {
+          const pos = pad + cell * i;
+          actx.beginPath();
+          actx.moveTo(pos, pad);
+          actx.lineTo(pos, agentCanvas.height - pad);
+          actx.stroke();
+          actx.beginPath();
+          actx.moveTo(pad, pos);
+          actx.lineTo(agentCanvas.width - pad, pos);
+          actx.stroke();
+        }
+        data.forEach((item, idx) => {
+          const row = Math.floor(idx / 3);
+          const col = idx % 3;
+          const cx = pad + col * cell + cell / 2;
+          const cy = pad + row * cell + cell / 2;
+          drawShapeCtx(actx, item.shape, cx, cy, cell * 0.28, item.color);
+          actx.fillStyle = "rgba(255,255,255,0.7)";
+          actx.font = "bold 16px 'Segoe UI', sans-serif";
+          actx.fillText(String(idx + 1), cx - 8, cy + cell * 0.38);
+        });
+        actx.strokeStyle = "rgba(255,255,255,0.25)";
+        actx.lineWidth = 2;
+        actx.strokeRect(pad, pad, cell * 3, cell * 3);
+      };
+
+      const build = () => {
+        target = pick(shapes);
+        const pool = Array.from({ length: 9 }, () => pick(shapes));
+        if (!pool.includes(target)) pool[rand(0, pool.length - 1)] = target;
+        if (pool.filter((s) => s === target).length < 2) {
+          pool[rand(0, pool.length - 1)] = target;
+        }
+        targetTotal = pool.filter((s) => s === target).length;
+        data = pool.map((shape, idx) => ({
+          id: idx,
+          shape,
+          color: pick(palette),
+          selected: false,
+        }));
+        render();
+      };
+
+      const updateHint = () => {
+        const selectedCount = data.filter((d) => d.selected).length;
+        setStatus(status, null, `已选 ${selectedCount}/${targetTotal} 个目标形状`);
+      };
+
+      const render = () => {
+        instruction.innerHTML = `<strong>任务：</strong> 选出所有 <strong>${target}</strong> 形状`;
+        grid.innerHTML = "";
+        data.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "shape";
+          div.dataset.idx = item.id;
+          div.tabIndex = 0;
+          div.innerHTML = shapeSVG(item.shape, item.color);
+          grid.appendChild(div);
+        });
+        renderTranscript([]);
+        updateHint();
+        drawAgentCanvas();
+      };
+
+      const toggle = (cell) => {
+        const idx = Number(cell.dataset.idx);
+        const item = data.find((d) => d.id === idx);
+        if (!item) return;
+        item.selected = !item.selected;
+        cell.classList.toggle("selected", item.selected);
+        updateHint();
+      };
+
+      const evaluateSelection = () => {
+        const selected = data.filter((d) => d.selected).map((d) => d.shape);
+        const selectedCount = selected.length;
+        if (selectedCount === 0) {
+          setStatus(status, false, "至少选择一个目标");
+          return;
+        }
+        const allTarget = targetTotal === selected.length;
+        const everySelectedIsTarget = data.filter((d) => d.selected).every((d) => d.shape === target);
+        const ok = selected.length > 0 && allTarget && everySelectedIsTarget;
+        setStatus(status, ok, ok ? "选择正确" : "未全选正确形状");
+      };
+
+      grid.addEventListener("click", (e) => {
+        const cell = e.target.closest(".shape");
+        if (!cell) return;
+        toggle(cell);
+      });
+      grid.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const cell = e.target.closest(".shape");
+        if (!cell) return;
+        e.preventDefault();
+        toggle(cell);
+      });
+
+      document.getElementById("shape-refresh").addEventListener("click", build);
+      document.getElementById("shape-check").addEventListener("click", evaluateSelection);
+
+      const runShapeAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const imgData = agentCanvas.toDataURL("image/png");
+          const payload = {
+            image: imgData,
+            instruction: instruction.textContent || "",
+          };
+          const res = await fetch("/api/solve-shape-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const dataResp = await res.json();
+          const final = (dataResp.final || "").trim();
+          if (Array.isArray(dataResp.transcript)) {
+            renderTranscript(dataResp.transcript);
+          } else {
+            logBox.textContent = "Agent 已达成共识，正在提交";
+          }
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试或手动选择");
+            return;
+          }
+          const nums = final
+            .split(/[^\d]+/)
+            .map((n) => Number(n))
+            .filter((n) => n >= 1 && n <= 9);
+          if (!nums.length) {
+            setStatus(status, false, "Agent 返回格式无编号");
+            return;
+          }
+          const uniq = Array.from(new Set(nums)).sort((a, b) => a - b);
+          data.forEach((item) => {
+            item.selected = uniq.includes(item.id + 1);
+          });
+          grid.querySelectorAll(".shape").forEach((cell) => {
+            const idx = Number(cell.dataset.idx);
+            cell.classList.toggle("selected", uniq.includes(idx + 1));
+          });
+          updateHint();
+          evaluateSelection();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动选择");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runShapeAgents);
+      registerRefresh("shape", build);
+      build();
+    })();
+
+    // 3. 滑块
+    (() => {
+      const gap = document.getElementById("slider-gap");
+      const slider = document.getElementById("slider-range");
+      const status = document.getElementById("slider-status");
+      const piece = document.getElementById("slider-piece");
+      const agentBtn = document.getElementById("slider-agent");
+      const logBox = document.getElementById("slider-log");
+      const previewWrap = document.getElementById("slider-preview-wrap");
+      const sliderCanvas = document.getElementById("slider-preview");
+      const dpr = window.devicePixelRatio || 1;
+      const displayW = 720;
+      const displayH = 240;
+      sliderCanvas.width = displayW * dpr;
+      sliderCanvas.height = displayH * dpr;
+      sliderCanvas.style.width = displayW + "px";
+      sliderCanvas.style.height = displayH + "px";
+      const sctx = sliderCanvas.getContext("2d");
+      sctx.scale(dpr, dpr);
+      const pendingTimers = [];
+      let target = 50;
+      const tolerance = 1.5;
+      const unitDesc = "单位=1% 轨道宽度，正右负左";
+
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line, idx) => {
+          const t = setTimeout(() => {
+            logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+          }, idx * 300);
+          pendingTimers.push(t);
+        });
+      };
+
+      const drawSliderCanvas = () => {
+        const pad = 36;
+        const trackW = displayW - pad * 2;
+        const trackY = displayH / 2;
+        const gapX = pad + (target / 100) * trackW;
+        const pieceVal = Number(slider.value);
+        const pieceX = pad + (pieceVal / 100) * trackW;
+        const axisY = trackY + 60;
+
+        sctx.clearRect(0, 0, displayW, displayH);
+        sctx.fillStyle = "#0b1224";
+        sctx.fillRect(0, 0, displayW, displayH);
+
+        sctx.strokeStyle = "rgba(255,255,255,0.2)";
+        sctx.lineWidth = 2.4;
+        sctx.beginPath();
+        sctx.moveTo(pad, trackY);
+        sctx.lineTo(sliderCanvas.width - pad, trackY);
+        sctx.stroke();
+
+        sctx.fillStyle = "rgba(125,211,252,0.18)";
+        sctx.fillRect(gapX - 14, trackY - 34, 28, 68);
+        sctx.strokeStyle = "rgba(125,211,252,0.7)";
+        sctx.lineWidth = 2.2;
+        sctx.strokeRect(gapX - 14, trackY - 34, 28, 68);
+        // 竖向对齐辅助线（穿过缺口中心并跨越坐标轴）
+        sctx.strokeStyle = "rgba(125,211,252,0.35)";
+        sctx.lineWidth = 1.5;
+        sctx.beginPath();
+        sctx.moveTo(gapX, trackY - 80);
+        sctx.lineTo(gapX, axisY + 32);
+        sctx.stroke();
+
+        sctx.fillStyle = "rgba(99,102,241,0.42)";
+        sctx.strokeStyle = "rgba(255,255,255,0.75)";
+        sctx.lineWidth = 3.4;
+        sctx.beginPath();
+        sctx.roundRect(pieceX - 20, trackY - 30, 40, 60, 12);
+        sctx.fill();
+        sctx.stroke();
+
+        sctx.strokeStyle = "rgba(255,255,255,0.22)";
+        sctx.lineWidth = 2;
+        sctx.beginPath();
+        sctx.moveTo(pieceX, trackY - 64);
+        sctx.lineTo(pieceX, trackY + 64);
+        sctx.stroke();
+        sctx.fillStyle = "rgba(255,255,255,0.8)";
+        sctx.font = "14px 'Segoe UI', sans-serif";
+        sctx.fillText("原点(0)", pieceX - 20, trackY - 68);
+
+        // X 轴刻度（相对原点，单位=1% 轨道宽度，细刻度 3%，标签每 9%）
+        sctx.strokeStyle = "rgba(255,255,255,0.32)";
+        sctx.lineWidth = 2;
+        sctx.beginPath();
+        sctx.moveTo(pad, axisY);
+        sctx.lineTo(displayW - pad - 8, axisY);
+        sctx.lineTo(displayW - pad - 8, axisY - 6);
+        sctx.stroke();
+
+        sctx.font = "13px 'Segoe UI', sans-serif";
+        // 轴刻度：基础单位 2.5%，每 2.5% 绘制刻度，每 5% 标一次文本，范围 +-100%
+        const ticks = Array.from({ length: 81 }, (_, i) => -100 + i * 2.5);
+        ticks.forEach((t) => {
+          const x = pieceX + (t / 100) * trackW;
+          if (x < pad + 8 || x > displayW - pad - 8) return;
+          const idx = Math.round((t + 100) / 2.5); // 2.5% 为 1 个单位
+          const isMajor = idx % 2 === 0; // 每 5% 标文本
+          sctx.beginPath();
+          sctx.moveTo(x, axisY - (isMajor ? 10 : 6));
+          sctx.lineTo(x, axisY + (isMajor ? 10 : 6));
+          sctx.stroke();
+          if (isMajor) {
+            sctx.fillStyle = "rgba(255,255,255,0.82)";
+            const label = `${t >= 0 ? "+" : ""}${t}%`;
+            sctx.fillText(label, x - sctx.measureText(label).width / 2, axisY + 26);
+            sctx.fillStyle = "rgba(255,255,255,0.7)";
+          }
+        });
+
+        sctx.fillStyle = "rgba(125,211,252,0.85)";
+        sctx.font = "14px 'Segoe UI', sans-serif";
+        sctx.fillText("缺口", gapX - 12, trackY - 42);
+        sctx.fillStyle = "rgba(255,255,255,0.7)";
+        sctx.font = "12px 'Segoe UI', sans-serif";
+        // 说明文字上移，避免与刻度重叠
+        sctx.fillText("X 轴向右，" + unitDesc, pad, axisY - 28);
+      };
+
+      const syncPiece = () => {
+        piece.style.left = slider.value + "%";
+      };
+      const reset = () => {
+        target = rand(15, 85);
+        slider.value = rand(5, 95);
+        gap.style.left = target + "%";
+        syncPiece();
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        setStatus(status, null, `拖动块与缺口对齐，允许 ±${tolerance}% 误差`);
+        drawSliderCanvas();
+        previewWrap.style.display = "block";
+      };
+      document.getElementById("slider-refresh").addEventListener("click", reset);
+      slider.addEventListener("input", () => {
+        syncPiece();
+        const diff = Math.abs(Number(slider.value) - target);
+        const msg = diff <= tolerance ? "接近了，可以点验证" : `还差约 ${diff.toFixed(1)}%`;
+        setStatus(status, null, msg);
+        drawSliderCanvas();
+      });
+      const evaluateSlider = () => {
+        const diff = Math.abs(Number(slider.value) - target);
+        const ok = diff <= tolerance;
+        setStatus(status, ok, ok ? "对齐通过" : "偏差过大");
+      };
+      document.getElementById("slider-check").addEventListener("click", evaluateSlider);
+
+      const runSliderAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const imgData = sliderCanvas.toDataURL("image/png");
+        const instruction = `原点在当前滑块中心（值为 0），X 轴向右为正、向左为负，轨道总长 100 单位（1 单位=1% 轨道宽度）。图中已标注 X 轴刻度（约 -100% 到 +100%）。请根据图判断缺口位置，输出需要移动的距离（正右负左），格式示例：+3.0 | 缺口在右侧约 3%。`;
+          const res = await fetch("/api/solve-slider-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imgData, instruction }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const payload = await res.json();
+          const finalRaw = payload.final;
+          const final = (finalRaw === null || finalRaw === undefined) ? "" : String(finalRaw).trim();
+          if (Array.isArray(payload.transcript)) {
+            renderTranscript(payload.transcript);
+          } else {
+            logBox.textContent = "Agent 已达成共识，正在提交";
+          }
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          const numMatch = final.match(/[-+]?\d+(\.\d+)?/);
+          if (!numMatch) {
+            setStatus(status, false, "Agent 返回格式无位移数字");
+            return;
+          }
+          const delta = parseFloat(numMatch[0]);
+          const cur = Number(slider.value);
+          const next = Math.min(100, Math.max(0, cur + delta));
+          slider.value = next;
+          syncPiece();
+          drawSliderCanvas();
+          evaluateSlider();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动拖动");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runSliderAgents);
+      registerRefresh("slider", reset);
+      reset();
+    })();
+
+    // 绘制简单形状
+    const drawShape = (ctx, shape, x, y, size, color) => {
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (shape === "circle") {
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+      } else if (shape === "square") {
+        ctx.rect(x - size, y - size, size * 2, size * 2);
+      } else {
+        ctx.moveTo(x, y - size);
+        ctx.lineTo(x + size, y + size);
+        ctx.lineTo(x - size, y + size);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    // 4. 点击式
+    (() => {
+      const canvas = document.getElementById("click-canvas");
+      const ctx = canvas.getContext("2d");
+      const status = document.getElementById("click-status");
+      const instruction = document.getElementById("click-instruction");
+      const agentBtn = document.getElementById("click-agent");
+      const logBox = document.getElementById("click-log");
+      const pendingTimers = [];
+      const shapes = ["circle", "square", "triangle"];
+      const palette = ["#38bdf8", "#fb7185", "#22c55e", "#facc15"];
+      const axisPad = 0;
+      let targetItem = null;
+      let items = [];
+      let markers = [];
+      let selectedPoint = null;
+      let showAxes = false;
+      const logicalSize = () => ({
+        w: canvas.width,
+        h: canvas.height,
+      });
+      const toScreenX = (xCart) => xCart;
+      const toScreenY = (yCart) => canvas.height - yCart;
+      const toCartX = (xScreen) => xScreen;
+      const toCartY = (yScreen) => canvas.height - yScreen;
+      const renderScene = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0d1224";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        items.forEach((item) => drawShape(ctx, item.shape, toScreenX(item.x), toScreenY(item.y), item.size, item.color));
+        markers.forEach((m) => drawMarker(toScreenX(m.x), toScreenY(m.y), m.color || "#fb7185"));
+        if (showAxes) drawAxes();
+      };
+
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        // 立即展示全部讨论细节，便于观察想法与交流
+        lines.forEach((line) => {
+          logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+        });
+      };
+
+      const drawAxes = () => {
+        const { w, h } = logicalSize();
+        const origin = { x: 0, y: canvas.height };
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,255,255,0.32)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(origin.x + w, origin.y); // X
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(origin.x, origin.y - h); // Y
+        ctx.stroke();
+        ctx.font = "12px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        const unitPx = 30; // 1 单位 = 30px
+        const labelStep = unitPx * 2; // 每 60px 标一次坐标
+        for (let x = 0; x <= w; x += unitPx) {
+          const sx = origin.x + x;
+          ctx.beginPath();
+          ctx.moveTo(sx, origin.y - 4);
+          ctx.lineTo(sx, origin.y + 4);
+          ctx.stroke();
+          if (x % labelStep === 0) ctx.fillText(`${x}`, sx - 10, origin.y - 6);
+        }
+        for (let y = 0; y <= h; y += unitPx) {
+          const sy = origin.y - y;
+          ctx.beginPath();
+          ctx.moveTo(origin.x - 4, sy);
+          ctx.lineTo(origin.x + 4, sy);
+          ctx.stroke();
+          if (y % labelStep === 0) ctx.fillText(`${y}`, origin.x + 6, sy + 4);
+        }
+        // 网格线（与刻度对齐，实线）
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        for (let x = unitPx; x < w; x += unitPx) {
+          const sx = origin.x + x;
+          ctx.beginPath();
+          ctx.moveTo(sx, origin.y);
+          ctx.lineTo(sx, origin.y - h);
+          ctx.stroke();
+        }
+        for (let y = unitPx; y < h; y += unitPx) {
+          const sy = origin.y - y;
+          ctx.beginPath();
+          ctx.moveTo(origin.x, sy);
+          ctx.lineTo(origin.x + w, sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillText("Y↑", origin.x + 6, origin.y - h + 12);
+        ctx.fillText("X→", origin.x + w - 18, origin.y - 6);
+        ctx.fillText("(0,0)", origin.x + 4, origin.y - 6);
+        ctx.restore();
+      };
+
+      const drawMarker = (x, y, color = "#fb7185") => {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.88)";
+        ctx.strokeStyle = "rgba(255,255,255,0.6)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const generate = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        items = [];
+        markers = [];
+        selectedPoint = null;
+        const margin = 14;
+        const { w, h } = logicalSize();
+        const maxTries = 160;
+        const targetShape = pick(shapes);
+        const targetColor = pick(palette);
+
+        const placeOne = (shape, color) => {
+          let size = rand(36, 54);
+          let pos;
+          let tries = 0;
+          const canPlace = (candidate) =>
+            items.every((p) => Math.hypot(p.x - candidate.x, p.y - candidate.y) >= p.size + size + margin);
+          while (tries < maxTries) {
+            pos = { x: rand(30 + size, w - 30 - size), y: rand(30 + size, h - 30 - size) };
+            if (canPlace(pos)) break;
+            tries++;
+            if (tries === Math.floor(maxTries * 0.7) && size > 20) size -= 2; // 避免死循环，略微收缩
+          }
+          if (tries >= maxTries || !pos) return false;
+          items.push({ ...pos, shape, color, size });
+          return true;
+        };
+
+        // 确保唯一目标
+        placeOne(targetShape, targetColor);
+        while (items.length < 7) {
+          const shape = pick(shapes);
+          const color = pick(palette);
+          if (shape === targetShape && color === targetColor) continue;
+          placeOne(shape, color);
+        }
+
+        targetItem = items[0]; // 目标固定为首个（唯一）
+        instruction.innerHTML = `任务：点击 <strong style="color:${targetItem.color}">${targetItem.color}</strong> 的 <strong>${targetItem.shape}</strong>`;
+        renderScene();
+        setStatus(status, null, "按提示点击目标，点错会标记点击点，点击后按“验证”判定");
+      };
+
+      const checkClick = (point) => {
+        if (!point) {
+          setStatus(status, false, "请先在图上点击选择坐标，再点“验证”");
+          return;
+        }
+        const inside = Math.hypot(point.x - targetItem.x, point.y - targetItem.y) <= targetItem.size + 6;
+        if (inside) {
+          setStatus(status, true, "命中正确，可继续挑战或手动换题");
+        } else {
+          setStatus(status, false, "未命中目标，可重试或换题");
+        }
+      };
+
+      canvas.addEventListener("click", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const xScreen = (e.clientX - rect.left) * scaleX;
+        const yScreen = (e.clientY - rect.top) * scaleY;
+        const xCart = xScreen;
+        const yCart = toCartY(yScreen);
+        markers = [{ x: xCart, y: yCart }];
+        selectedPoint = { x: xCart, y: yCart };
+        renderScene();
+        setStatus(status, null, `已选择 (${xCart.toFixed(1)}, ${yCart.toFixed(1)}), 点击“验证”判定`);
+      });
+      document.getElementById("click-check").addEventListener("click", () => checkClick(selectedPoint));
+      document.getElementById("click-refresh").addEventListener("click", () => {
+        showAxes = false;
+        generate();
+      });
+      const runClickAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        showAxes = true;
+        renderScene();
+        let keepAxes = false;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const imgData = canvas.toDataURL("image/png");
+          const res = await fetch("/api/solve-click-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imgData, instruction: instruction.textContent || "" }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const payload = await res.json();
+          const final = (payload.final || "").trim();
+          if (Array.isArray(payload.transcript)) {
+            renderTranscript(payload.transcript);
+          } else {
+            logBox.textContent = "Agent 已达成共识，正在提交";
+          }
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, `Agent 返回为空或错误（原文: ${final || "无"}），请重试`);
+            return;
+          }
+          const normalized = final.replace(/[，、；;]+/g, ",");
+          const nums = normalized.match(/-?\d+(?:\.\d+)?/g) || [];
+          if (nums.length < 2) {
+            setStatus(status, false, `Agent 返回格式缺少坐标（原文: ${final}）`);
+            return;
+          }
+          const x = parseFloat(nums[0]);
+          const y = parseFloat(nums[1]);
+          const inside = Math.hypot(x - targetItem.x, y - targetItem.y) <= targetItem.size + 6;
+          if (inside) {
+            setStatus(status, true, `Agent 点击成功，坐标(${x.toFixed(1)}, ${y.toFixed(1)})`);
+            markers = [{ x, y, color: "#0ea5e9" }];
+            keepAxes = true;
+            renderScene();
+          } else {
+            setStatus(status, false, `Agent 点击未命中，坐标(${x.toFixed(1)}, ${y.toFixed(1)})，已标记`);
+            markers.push({ x, y, color: "#f97316" });
+            renderScene();
+          }
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动点击");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          showAxes = keepAxes;
+          renderScene();
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runClickAgents);
+      registerRefresh("click", generate);
+      generate();
+    })();
+
+    // 5. 数字运算
+    (() => {
+      const questionEl = document.getElementById("math-question");
+      const input = document.getElementById("math-input");
+      const status = document.getElementById("math-status");
+      const agentBtn = document.getElementById("math-agent");
+      const logBox = document.getElementById("math-log");
+      const pendingTimers = [];
+      let answer = 0;
+      const ops = [
+        { sign: "+", fn: (a, b) => a + b },
+        { sign: "-", fn: (a, b) => a - b },
+        { sign: "×", fn: (a, b) => a * b },
+        { sign: "÷", fn: (a, b) => a / b },
+      ];
+      const build = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        const op = pick(ops);
+        let a, b;
+        if (op.sign === "÷") {
+          b = rand(2, 9);
+          a = b * rand(2, 12);
+        } else if (op.sign === "-") {
+          a = rand(12, 50);
+          b = rand(2, a - 4);
+        } else {
+          a = rand(5, 40);
+          b = rand(2, 9);
+        }
+        answer = op.fn(a, b);
+        questionEl.textContent = `请计算：${a} ${op.sign} ${b} = ?`;
+        input.value = "";
+        setStatus(status, null, "仅输入数字，可用回车提交");
+      };
+      document.getElementById("math-refresh").addEventListener("click", build);
+      const verify = () => {
+        const val = input.value.trim();
+        if (!val) {
+          setStatus(status, false, "请输入结果");
+          return;
+        }
+        const ok = Number(val) === answer;
+        setStatus(status, ok, ok ? "答案正确" : "结果不对");
+        if (!ok) input.focus();
+      };
+      document.getElementById("math-check").addEventListener("click", verify);
+      input.addEventListener("keydown", (e) => e.key === "Enter" && verify());
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line) => {
+          logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+        });
+      };
+      const runMathAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const res = await fetch("/api/solve-math-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: questionEl.textContent || "" }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const payload = await res.json();
+          const final = (payload.final || "").trim();
+          if (Array.isArray(payload.transcript)) renderTranscript(payload.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          input.value = final;
+          verify();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动输入");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+      agentBtn.addEventListener("click", runMathAgents);
+      registerRefresh("math", build);
+      build();
+    })();
+
+    // 6. 3D
+    (() => {
+      const canvas = document.getElementById("three-canvas");
+      const ctx = canvas.getContext("2d");
+      const input = document.getElementById("three-input");
+      const status = document.getElementById("three-status");
+      const agentBtn = document.getElementById("three-agent");
+      const logBox = document.getElementById("three-log");
+      const pendingTimers = [];
+      let code = "";
+
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line) => {
+          logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+        });
+      };
+
+      const draw3D = () => {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const grd = ctx.createLinearGradient(0, 0, w, h);
+        grd.addColorStop(0, "rgba(20,24,46,0.9)");
+        grd.addColorStop(1, "rgba(9,15,32,0.95)");
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        const tiltX = rand(-12, 12);
+        const tiltY = rand(-16, 16);
+        ctx.transform(1, tiltY * 0.01, tiltX * 0.01, 1, 0, 0);
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = 12;
+        ctx.font = "bold 46px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        let xCursor = -((code.length - 1) * 26) / 2;
+        for (const ch of code) {
+          ctx.save();
+          ctx.translate(xCursor, 0);
+          ctx.rotate((Math.PI / 180) * rand(-18, 18));
+          ctx.transform(1, rand(-8, 8) * 0.01, rand(-8, 8) * 0.01, 1, rand(-3, 3), rand(-3, 3));
+          const hue = rand(180, 320);
+          ctx.fillStyle = `hsl(${hue},80%,72%)`;
+          ctx.strokeStyle = `rgba(255,255,255,0.35)`;
+          ctx.lineWidth = 2;
+          ctx.fillText(ch, 0, 0);
+          ctx.strokeText(ch, 0, 0);
+          ctx.restore();
+          xCursor += 26;
+        }
+        ctx.restore();
+        // 随机噪点
+        const dots = 24;
+        ctx.fillStyle = "rgba(255,255,255,0.1)";
+        for (let i = 0; i < dots; i++) {
+          const r = rand(1, 2);
+          ctx.beginPath();
+          ctx.arc(rand(10, w - 10), rand(10, h - 10), r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+
+      const render = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        code = randomCode(5);
+        draw3D();
+        input.value = "";
+        setStatus(status, null, "长度5位，3D 扭曲+阴影，点击画布可刷新");
+      };
+
+      document.getElementById("three-refresh").addEventListener("click", render);
+      canvas.addEventListener("click", render);
+      document.getElementById("three-check").addEventListener("click", () => {
+        const ok = input.value.trim().toUpperCase() === code;
+        setStatus(status, ok, ok ? "辨识正确" : "输入不匹配");
+      });
+
+      const runThreeAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const imgData = canvas.toDataURL("image/png");
+          const res = await fetch("/api/solve-three-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imgData }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const payload = await res.json();
+          const final = (payload.final || "").trim();
+          if (Array.isArray(payload.transcript)) renderTranscript(payload.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          input.value = final;
+          document.getElementById("three-check").click();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动输入");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runThreeAgents);
+      registerRefresh("three", render);
+      render();
+    })();
+
+    // 7. 逻辑题
+    (() => {
+      const questionEl = document.getElementById("logic-question");
+      const optionsBox = document.getElementById("logic-options");
+      const status = document.getElementById("logic-status");
+      const agentBtn = document.getElementById("logic-agent");
+      const logBox = document.getElementById("logic-log");
+      const pendingTimers = [];
+      const pool = [
+        { q: "机器只有按下启动键且电源正常才会启动。机器已启动，电源正常吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "必须会议结束才能锁门。门已锁，会议结束了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只要温度或湿度任意一项超标就报警。报警响了，温度一定超标吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "只有温度和压力同时超标才停机。停机了，温度超标吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "设备要么自动模式要么手动模式，不会同时。自动模式灯亮，手动模式开启了吗？", options: ["是的", "不一定", "不是"], answer: "不是" },
+        { q: "所有提交都需要审核。有审核记录，是否一定提交过？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只有持证且戴安全帽才能进工地。某人已进入，戴安全帽了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "如果缺货就不发货。现在没发货，一定缺货吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "只要任意传感器异常就触发告警。告警触发，至少有传感器异常吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "开启 VPN 就能访问内网。现在无法访问内网，一定没开 VPN 吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "如果 A 发生就会导致 B，B 发生就会导致 C。现在看到 C，A 一定发生了吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "只有 CPU 超过 90% 才会限流。看到限流日志，CPU 是否超过 90%？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "房间满员才会提示“已满”。提示出现了，房间满员了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只有签到后才能入场。有人已入场，他签到了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "系统要么显示绿色要么显示红色，不可能同时。现在红色亮，绿色也亮吗？", options: ["是的", "不一定", "不是"], answer: "不是" },
+        { q: "只有周末才提供早午餐。现在有早午餐供应，今天是周末吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "登录必须同时通过短信和密码。用户已登录，短信验证通过了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "开启加速器会让网速变快。网速变快了，一定开了加速器吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "如果文件是只读就无法修改。文件被修改了，它是只读吗？", options: ["是的", "不一定", "不是"], answer: "不是" },
+        { q: "不是所有鸟都会飞。某动物不会飞，它是鸟吗？", options: ["不是", "是的", "无法判断"], answer: "无法判断" },
+        { q: "只有提交工时表才会发工资。工资已到账，工时表提交了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "如果网络断开就无法推送消息。现在消息未送达，一定是网络断开吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "两把钥匙都要插入才能解锁。已解锁，是否两把钥匙都插入？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只有完成体检才能发工作证。有人拿到了工作证，他体检了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "如果超速就会触发罚单。出现罚单，一定是超速吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只有当缓存为空并且数据库不可用时才会报“离线”。看到“离线”，数据库一定不可用吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "开启夜间模式会变暗。屏幕变暗了，一定是开启了夜间模式吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+        { q: "必须先安装驱动才能识别打印机。打印机已识别，驱动安装了吗？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "只有同时满足 KYC 和风控才能提高额度。额度提高了，风控是否通过？", options: ["是的", "不一定", "不是"], answer: "是的" },
+        { q: "如果电池低于 5% 就会自动关机。手机关机了，电量一定低于 5% 吗？", options: ["是的", "不一定", "不是"], answer: "不一定" },
+      ];
+      let answer = "";
+      let currentOptions = [];
+      const evaluateSelection = () => {
+        const checked = optionsBox.querySelector('input[name="logic-option"]:checked');
+        if (!checked) {
+          setStatus(status, false, "请先选择答案");
+          optionsBox.querySelector('input[name="logic-option"]')?.focus();
+          return;
+        }
+        const ok = checked.value === answer;
+        setStatus(status, ok, ok ? "推理正确" : "再想想");
+      };
+      const build = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        const item = pick(pool);
+        answer = item.answer;
+        questionEl.textContent = item.q;
+        optionsBox.innerHTML = "";
+        currentOptions = item.options;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        currentOptions.forEach((opt, idx) => {
+          const id = `logic-${Date.now()}-${idx}-${Math.random().toString(16).slice(2, 6)}`;
+          const label = document.createElement("label");
+          label.className = "radio-item";
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "logic-option";
+          input.value = opt;
+          input.id = id;
+          const span = document.createElement("span");
+          span.className = "radio-label";
+          span.textContent = opt;
+          label.appendChild(input);
+          label.appendChild(span);
+          optionsBox.appendChild(label);
+        });
+        setStatus(status, null, "选择符合逻辑的答案");
+      };
+      document.getElementById("logic-refresh").addEventListener("click", build);
+      document.getElementById("logic-check").addEventListener("click", evaluateSelection);
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line) => {
+          logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+        });
+      };
+      const runLogicAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const payload = { question: questionEl.textContent || "", options: currentOptions };
+          const res = await fetch("/api/solve-logic-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const dataResp = await res.json();
+          const final = (dataResp.final || "").trim();
+          if (Array.isArray(dataResp.transcript)) renderTranscript(dataResp.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          const target = currentOptions.find((opt) => final.includes(opt)) || "";
+          if (!target) {
+            setStatus(status, false, `Agent 返回不在选项中（原文: ${final}）`);
+            return;
+          }
+          optionsBox.querySelectorAll("input").forEach((r) => {
+            r.checked = r.value === target;
+          });
+          evaluateSelection();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动选择");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+      agentBtn.addEventListener("click", runLogicAgents);
+      registerRefresh("logic", build);
+      build();
+    })();
+
+    // 8. 拖拽匹配
+    (() => {
+      const status = document.getElementById("drag-status");
+      const itemsBox = document.getElementById("drag-items");
+      const agentBtn = document.getElementById("drag-agent");
+      const logBox = document.getElementById("drag-log");
+      const pendingTimers = [];
+      const baseColors = {
+        blue: "#38bdf8",
+        green: "#22c55e",
+        orange: "#fb923c",
+      };
+      const labelPool = [
+        { blue: "海洋", green: "森林", orange: "夕阳" },
+        { blue: "天空", green: "草地", orange: "火焰" },
+        { blue: "蓝莓", green: "抹茶", orange: "胡萝卜" },
+        { blue: "湖泊", green: "竹林", orange: "沙漠" },
+        { blue: "海浪", green: "苔藓", orange: "砂岩" },
+        { blue: "蓝宝石", green: "绿松石", orange: "琥珀" },
+        { blue: "地球", green: "叶子", orange: "橙子" },
+        { blue: "星空", green: "绿灯", orange: "霓虹" },
+        { blue: "海湾", green: "小树", orange: "余晖" },
+        { blue: "蓝图", green: "绿洲", orange: "柑橘" },
+        { blue: "冰川", green: "田野", orange: "柿子" },
+        { blue: "海风", green: "香芹", orange: "南瓜" },
+        { blue: "瓷器", green: "青翠", orange: "枫叶" },
+        { blue: "海港", green: "茶园", orange: "落日" },
+        { blue: "远山", green: "藤蔓", orange: "秋实" },
+        { blue: "水墨", green: "原野", orange: "日落" },
+        { blue: "晴空", green: "森林公园", orange: "金桔" },
+        { blue: "深海", green: "苗圃", orange: "晚霞" },
+        { blue: "蓝河", green: "翠竹", orange: "柑子" },
+        { blue: "天际", green: "草原", orange: "石榴" },
+        { blue: "蓝冰", green: "常青", orange: "坚果" },
+        { blue: "蓝钻", green: "绿宝", orange: "松果" },
+      ];
+      const zones = Array.from(document.querySelectorAll(".dropzone"));
+      const nameMap = { blue: "蓝色", green: "绿色", orange: "橙色" };
+      let placed = {};
+      let words = [];
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line) => {
+          logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+        });
+      };
+
+      const build = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        placed = {};
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        const labels = pick(labelPool);
+        words = [
+          { key: "blue", label: labels.blue, color: baseColors.blue },
+          { key: "green", label: labels.green, color: baseColors.green },
+          { key: "orange", label: labels.orange, color: baseColors.orange },
+        ];
+        itemsBox.innerHTML = "";
+        const shuffled = [...words].sort(() => Math.random() - 0.5);
+        shuffled.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "drag-item";
+          div.textContent = item.label;
+          div.setAttribute("draggable", "true");
+          div.dataset.key = item.key;
+          div.style.borderColor = item.color;
+          div.style.color = item.color;
+          div.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.key));
+          itemsBox.appendChild(div);
+        });
+        zones.forEach((z) => {
+          z.querySelector(".zone-label").textContent = `${nameMap[z.dataset.drop]} 区`;
+          z.classList.remove("success");
+          z.style.borderColor = "rgba(255,255,255,0.35)";
+          z.style.boxShadow = "none";
+        });
+        setStatus(status, null, "拖到对应颜色区，三个都要放置");
+      };
+
+      zones.forEach((zone) => {
+        zone.addEventListener("dragover", (e) => e.preventDefault());
+        zone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const key = e.dataTransfer.getData("text/plain");
+          placed[zone.dataset.drop] = key;
+          const matched = words.find((w) => w.key === key)?.label || `${nameMap[zone.dataset.drop]} 区`;
+          zone.querySelector(".zone-label").textContent = matched;
+          const color = words.find((w) => w.key === key)?.color;
+          if (color) {
+            zone.style.borderColor = color;
+            zone.style.boxShadow = `0 0 0 2px ${color}33`;
+          }
+        });
+      });
+      document.getElementById("drag-refresh").addEventListener("click", build);
+      document.getElementById("drag-check").addEventListener("click", () => {
+        const missing = words.filter((w) => !placed[w.key]).length;
+        if (missing) {
+          setStatus(status, false, `还有 ${missing} 个未放置`);
+          return;
+        }
+        const ok = words.every((w) => placed[w.key] === w.key);
+        setStatus(status, ok, ok ? "匹配成功" : "有颜色放错了");
+      });
+      const runDragAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const payload = { labels: words.map((w) => w.label) };
+          const res = await fetch("/api/solve-drag-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const dataResp = await res.json();
+          const final = (dataResp.final || "").trim();
+          if (Array.isArray(dataResp.transcript)) renderTranscript(dataResp.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          const assign = {};
+          words.forEach((w) => (assign[w.key] = w.label));
+          final.split(/;|；/).forEach((pair) => {
+            const m = pair.match(/(蓝色|绿色|橙色|blue|green|orange)\s*[:：=→\-]+\\s*(.+)/i);
+            if (m) {
+              const color = m[1].toLowerCase().includes("blue") || m[1].includes("蓝") ? "blue" : m[1].toLowerCase().includes("green") || m[1].includes("绿") ? "green" : "orange";
+              const label = m[2].trim();
+              assign[color] = label;
+            }
+          });
+          let applied = 0;
+          zones.forEach((z) => {
+            const key = z.dataset.drop;
+            const label = assign[key];
+            const matchWord = words.find((w) => w.label === label);
+            if (matchWord) {
+              placed[key] = matchWord.key;
+              z.querySelector(".zone-label").textContent = matchWord.label;
+              z.style.borderColor = matchWord.color;
+              z.style.boxShadow = `0 0 0 2px ${matchWord.color}33`;
+              applied++;
+            }
+          });
+          if (applied < words.length) {
+            setStatus(status, false, `Agent 部分未匹配，请检查（已应用 ${applied}/${words.length}）`);
+            return;
+          }
+          setStatus(status, null, "Agent 已自动匹配，正在验证");
+          document.getElementById("drag-check").click();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动拖动");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+      agentBtn.addEventListener("click", runDragAgents);
+      registerRefresh("drag", build);
+      build();
+    })();
+
+    // 9. 顺序点击
+    (() => {
+      const status = document.getElementById("order-status");
+      const agentBtn = document.getElementById("order-agent");
+      const logBox = document.getElementById("order-log");
+      const canvasWrap = document.getElementById("order-canvas-wrap");
+      const canvas = document.getElementById("order-canvas");
+      const ctx = canvas.getContext("2d");
+      const pendingTimers = [];
+      let points = []; // { num, x, y }  y 为以左下角为原点的像素
+      let next = 1;
+      let max = 6;
+      let showAxes = false;
+      let markers = []; // {x, y, color}
+      let userSelections = [];
+
+      const getSize = () => {
+        const rect = canvasWrap.getBoundingClientRect();
+        const w = Math.max(900, Math.floor(rect.width || 900));
+        const h = Math.max(480, Math.floor(rect.height || 480));
+        canvas.width = w;
+        canvas.height = h;
+        canvas.style.width = w + "px";
+        canvas.style.height = "auto";
+        return { w, h };
+      };
+
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line, idx) => {
+          const t = setTimeout(() => {
+            logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+          }, idx * 250);
+          pendingTimers.push(t);
+        });
+      };
+
+      const progress = () => {
+        setStatus(status, null, `请按顺序点击 1-${max}，点击完成后再按“验证”`);
+      };
+
+      const drawAxes = (w, h) => {
+        if (!showAxes) return;
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w, h);
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+        const unitPx = 30; // 小格 30px
+        const labelStep = unitPx * 2; // 每 60px 标记坐标
+        ctx.font = "11px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        for (let x = 0; x <= w; x += unitPx) {
+          ctx.beginPath();
+          ctx.moveTo(x, h - 5);
+          ctx.lineTo(x, h + 5);
+          ctx.stroke();
+          if (x % labelStep === 0) ctx.fillText(String(x), x - 8, h - 10);
+        }
+        for (let y = 0; y <= h; y += unitPx) {
+          const yScreen = h - y;
+          ctx.beginPath();
+          ctx.moveTo(-5, yScreen);
+          ctx.lineTo(5, yScreen);
+          ctx.stroke();
+          if (y % labelStep === 0) ctx.fillText(String(y), 8, yScreen + 4);
+        }
+        // grid lines aligned to unit length
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(255,255,255,0.12)";
+        for (let x = unitPx; x < w; x += unitPx) {
+          ctx.beginPath();
+          ctx.moveTo(x, h);
+          ctx.lineTo(x, 0);
+          ctx.stroke();
+        }
+        for (let y = unitPx; y < h; y += unitPx) {
+          const yScreen = h - y;
+          ctx.beginPath();
+          ctx.moveTo(0, yScreen);
+          ctx.lineTo(w, yScreen);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillText("(0,0)", 4, h - 6);
+        ctx.fillText("X→", w - 22, h - 6);
+        ctx.fillText("Y↑", 6, 14);
+      };
+
+      const drawCanvas = () => {
+        const { w, h } = getSize();
+        ctx.clearRect(0, 0, w, h);
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, "#0c1122");
+        bg.addColorStop(1, "#0a0f1c");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,0.02)";
+        ctx.beginPath();
+        ctx.arc(w * 0.65, h * 0.35, Math.max(w, h) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        drawAxes(w, h);
+        ctx.font = "16px 'Segoe UI', sans-serif";
+        ctx.lineWidth = 3.4;
+        points.forEach((p) => {
+          const yScreen = h - p.y;
+          const r = 75;
+          const g = ctx.createRadialGradient(p.x - r * 0.3, yScreen - r * 0.3, r * 0.2, p.x, yScreen, r);
+          g.addColorStop(0, "#7dd3fc");
+          g.addColorStop(1, "#3aa7e9");
+          ctx.save();
+          ctx.shadowColor = "rgba(56,189,248,0.25)";
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 6;
+          ctx.fillStyle = g;
+          ctx.strokeStyle = "rgba(255,255,255,0.7)";
+          ctx.beginPath();
+          ctx.arc(p.x, yScreen, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#04101c";
+          ctx.font = "bold 26px 'Segoe UI', sans-serif";
+          ctx.fillText(String(p.num), p.x - 11, yScreen + 9);
+        });
+        // markers
+        markers.forEach((m) => {
+          const yScreen = h - m.y;
+          ctx.save();
+          ctx.fillStyle = m.color || "#fb7185";
+          ctx.strokeStyle = "rgba(255,255,255,0.9)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(m.x, yScreen, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      };
+
+      const build = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        const { w, h } = getSize();
+        points = [];
+        next = 1;
+        max = 5; // 尝试 5 个点，如不满足间距会自动降级
+        const margin = 170;
+        const minDist = 220;
+        markers = [];
+        userSelections = [];
+        const tryBuild = (count) => {
+          const ps = [];
+          for (let i = 1; i <= count; i++) {
+            let pos = null;
+            for (let t = 0; t < 300; t++) {
+              const candidate = {
+                x: rand(margin, w - margin),
+                y: rand(margin, h - margin),
+              };
+              const ok = ps.every((p) => Math.hypot(p.x - candidate.x, p.y - candidate.y) >= minDist);
+              if (ok) {
+                pos = candidate;
+                break;
+              }
+            }
+            if (!pos) return null;
+            ps.push({ num: i, ...pos });
+          }
+          return ps;
+        };
+        let placed = null;
+        for (let attempt = max; attempt >= 3; attempt--) {
+          placed = tryBuild(attempt);
+          if (placed) {
+            max = placed.length;
+            break;
+          }
+        }
+        if (!placed) placed = tryBuild(2) || [];
+        points = placed;
+        max = points.length; // 使用实际生成的点数作为目标序列长度
+        drawCanvas();
+        progress();
+      };
+
+      const canvasToCart = (evt) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (evt.clientX - rect.left) * scaleX;
+        const yTop = (evt.clientY - rect.top) * scaleY;
+        return { x, y: canvas.height - yTop };
+      };
+
+      canvas.addEventListener("click", (evt) => {
+        const { x, y } = canvasToCart(evt);
+        let best = null;
+        let bestDist = Infinity;
+        points.forEach((p) => {
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p;
+          }
+        });
+        if (!best) return;
+          markers.push({ x, y, color: "#fbbf24" });
+          if (!userSelections.includes(best.num)) {
+            userSelections.push(best.num);
+          }
+          drawCanvas();
+        setStatus(status, null, `已选择：${userSelections.join(" → ") || "无"}，点“验证”完成检查`);
+      });
+
+      document.getElementById("order-refresh").addEventListener("click", build);
+      const manualCheck = () => {
+        if (userSelections.length < max) {
+          setStatus(status, false, `已选 ${userSelections.length}/${max}，请点击全部后再验证`);
+          return;
+        }
+        const expect = Array.from({ length: max }, (_, i) => i + 1);
+        const ok = expect.every((v, idx) => userSelections[idx] === v);
+        if (ok) {
+          setStatus(status, true, "顺序正确，通过");
+        } else {
+          setStatus(status, false, "顺序错误，请重试或手动重排");
+        }
+      };
+      document.getElementById("order-check").addEventListener("click", manualCheck);
+
+      const runOrderAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        showAxes = true;
+        next = 1;
+        userSelections = [];
+        markers = [];
+        drawCanvas();
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const imgData = canvas.toDataURL("image/png");
+          const res = await fetch("/api/solve-order-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: imgData }),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const dataResp = await res.json();
+          const final = (dataResp.final || "").trim();
+          if (Array.isArray(dataResp.transcript)) renderTranscript(dataResp.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          const pairRe =
+            /(\d+)?\s*[:：]?\s*\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?/g;
+          const coords = [];
+          let m;
+          while ((m = pairRe.exec(final)) !== null) {
+            const idx = m[1] ? parseInt(m[1], 10) : null;
+            const x = parseFloat(m[2]);
+            const y = parseFloat(m[3]);
+            coords.push({ idx, x, y });
+          }
+          if (!coords.length) {
+            setStatus(status, false, `Agent 返回无法解析坐标（原文: ${final}）`);
+            return;
+          }
+
+          const mapToBtn = (x, yCart) => {
+            let best = null;
+            let bestDist = Infinity;
+            points.forEach((p) => {
+              const d = Math.hypot(p.x - x, p.y - yCart);
+              if (d < bestDist) {
+                bestDist = d;
+                best = p.num;
+              }
+            });
+            return best;
+          };
+
+          // 使用最近邻将每个按钮映射到最接近的坐标，容错顺序和缺失
+          const sortedPoints = [...points].sort((a, b) => a.num - b.num);
+          const mappedMarkers = [];
+          sortedPoints.forEach((p) => {
+            let best = coords[0];
+            let bestDist = Infinity;
+            coords.forEach((c) => {
+              const d = Math.hypot(p.x - c.x, p.y - c.y);
+              if (d < bestDist) {
+                bestDist = d;
+                best = c;
+              }
+            });
+            if (best) mappedMarkers.push({ x: p.x, y: p.y, color: "#22c55e" });
+          });
+          userSelections = sortedPoints.map((p) => p.num);
+          next = max + 1;
+          markers = mappedMarkers;
+          drawCanvas();
+          manualCheck();
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动点击");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          showAxes = false;
+          drawCanvas();
+          agentBtn.disabled = false;
+        }
+      };
+
+      agentBtn.addEventListener("click", runOrderAgents);
+      registerRefresh("order", build);
+      build();
+    })();
+
+    // 10. 语义理解
+    (() => {
+      const questionEl = document.getElementById("semantic-question");
+      const optionsEl = document.getElementById("semantic-options");
+      const status = document.getElementById("semantic-status");
+      const agentBtn = document.getElementById("semantic-agent");
+      const logBox = document.getElementById("semantic-log");
+      const pendingTimers = [];
+      const pool = [
+        { q: "选择与「下雨」最相关的词", options: ["伞", "火焰", "沙漠", "行李箱"], answer: "伞" },
+        { q: "选择与「海边」最相关的词", options: ["贝壳", "高山", "车站", "煤矿"], answer: "贝壳" },
+        { q: "选择与「冬天」最相关的词", options: ["雪", "海鸥", "棉花糖", "拖鞋"], answer: "雪" },
+        { q: "选择与「音乐会」最相关的词", options: ["乐谱", "菜谱", "课本", "路牌"], answer: "乐谱" },
+        { q: "选择与「早餐」最相关的词", options: ["鸡蛋", "枕头", "路灯", "鼠标"], answer: "鸡蛋" },
+        { q: "选择与「医院」最相关的词", options: ["听诊器", "锤子", "画笔", "皮球"], answer: "听诊器" },
+        { q: "选择与「篮球场」最相关的词", options: ["篮筐", "方向盘", "书签", "牙刷"], answer: "篮筐" },
+        { q: "选择与「图书馆」最相关的词", options: ["书架", "锄头", "螺丝刀", "手鼓"], answer: "书架" },
+        { q: "选择与「露营」最相关的词", options: ["帐篷", "键盘", "试卷", "水泥"], answer: "帐篷" },
+        { q: "选择与「咖啡馆」最相关的词", options: ["咖啡豆", "路锥", "泳镜", "油桶"], answer: "咖啡豆" },
+        { q: "选择与「炎热夏天」最相关的词", options: ["冰淇淋", "毛毯", "雨伞", "被子"], answer: "冰淇淋" },
+        { q: "选择与「旅行」最相关的词", options: ["护照", "剪刀", "台灯", "鼠标垫"], answer: "护照" },
+        { q: "选择与「烧烤」最相关的词", options: ["炭火", "冰雕", "白板", "缝纫机"], answer: "炭火" },
+        { q: "选择与「课堂」最相关的词", options: ["黑板", "方向盘", "餐刀", "扳手"], answer: "黑板" },
+        { q: "选择与「机场」最相关的词", options: ["登机牌", "菜谱", "订书机", "纽扣"], answer: "登机牌" },
+        { q: "选择与「摄影」最相关的词", options: ["相机", "网球拍", "雨靴", "算盘"], answer: "相机" },
+        { q: "选择与「农场」最相关的词", options: ["拖拉机", "耳机", "啤酒杯", "相框"], answer: "拖拉机" },
+        { q: "选择与「宇宙」最相关的词", options: ["星系", "校车", "薯条", "口琴"], answer: "星系" },
+        { q: "选择与「编程」最相关的词", options: ["代码", "油画", "音符", "跑鞋"], answer: "代码" },
+        { q: "选择与「滑雪」最相关的词", options: ["雪板", "风铃", "水桶", "奶酪"], answer: "雪板" },
+        { q: "选择与「沙漠」最相关的词", options: ["仙人掌", "救生圈", "手铐", "书签"], answer: "仙人掌" },
+        { q: "选择与「生日派对」最相关的词", options: ["蛋糕", "锄头", "雨刷", "钓竿"], answer: "蛋糕" },
+      ];
+      let answer = "";
+      let currentOptions = [];
+      const renderTranscript = (lines) => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        if (!lines || !lines.length) return;
+        lines.forEach((line, idx) => {
+          const t = setTimeout(() => {
+            logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+          }, idx * 250);
+          pendingTimers.push(t);
+        });
+      };
+      const build = () => {
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        const item = pick(pool);
+        answer = item.answer;
+        questionEl.textContent = item.q;
+        optionsEl.innerHTML = "";
+        currentOptions = item.options.slice();
+        item.options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.className = "option-btn";
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            const ok = opt === answer;
+            setStatus(status, ok, ok ? "理解正确" : "选择不对");
+          });
+          optionsEl.appendChild(btn);
+        });
+        setStatus(status, null, "点击与语义最贴近的词");
+        logBox.textContent = "";
+      };
+      document.getElementById("semantic-refresh").addEventListener("click", build);
+
+      const runSemanticAgents = async () => {
+        setStatus(status, null, "LLM Agent 协作中...");
+        agentBtn.disabled = true;
+        while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+        logBox.textContent = "";
+        try {
+          const payload = {
+            question: questionEl.textContent,
+            options: currentOptions,
+          };
+          const res = await fetch("/api/solve-semantic-captcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            const errMsg = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errMsg}`);
+          }
+          const dataResp = await res.json();
+          const final = (dataResp.final || "").trim();
+          if (Array.isArray(dataResp.transcript)) renderTranscript(dataResp.transcript);
+          if (!final || final.toUpperCase() === "ERROR") {
+            setStatus(status, false, "Agent 返回为空或错误，请重试");
+            return;
+          }
+          // 高亮选项
+          const buttons = optionsEl.querySelectorAll(".option-btn");
+          let matched = false;
+          buttons.forEach((btn) => {
+            if (btn.textContent.trim() === final) {
+              matched = true;
+              btn.classList.add("selected");
+            } else {
+              btn.classList.remove("selected");
+            }
+          });
+          setStatus(status, matched ? true : null, matched ? `Agent 选择：${final}` : `Agent 返回：${final}（未匹配选项）`);
+        } catch (err) {
+          console.error(err);
+          setStatus(status, false, "Agent 运行失败，请重试或手动选择");
+          logBox.textContent = `Agent 运行失败：${err}`;
+        } finally {
+          agentBtn.disabled = false;
+        }
+      };
+      agentBtn.addEventListener("click", runSemanticAgents);
+
+      registerRefresh("semantic", build);
+      build();
+    })();
+
+    // 全局切换（仅显示一个题型）
+    (() => {
+      const types = [
+        { key: "text", label: "1. 文字识别" },
+        { key: "shape", label: "2. 图形选择" },
+        { key: "slider", label: "3. 滑块" },
+        { key: "click", label: "4. 点击式" },
+        { key: "math", label: "5. 数字运算" },
+        { key: "three", label: "6. 3D" },
+        { key: "logic", label: "7. 逻辑题" },
+        { key: "drag", label: "8. 拖拽匹配" },
+        { key: "order", label: "9. 顺序点击" },
+        { key: "semantic", label: "10. 语义理解" },
+      ];
+      const select = document.getElementById("type-select");
+      const prev = document.getElementById("prev-type");
+      const next = document.getElementById("next-type");
+      const refreshBtn = document.getElementById("refresh-active");
+      const cards = new Map(types.map((t) => [t.key, document.getElementById(`${t.key}-card`)]));
+      select.innerHTML = types.map((t) => `<option value="${t.key}">${t.label}</option>`).join("");
+      let current = types[0].key;
+
+      const show = (key, doRefresh = true) => {
+        current = key;
+        cards.forEach((el, k) => el.classList.toggle("active", k === key));
+        select.value = key;
+        if (doRefresh && typeof refreshers[key] === "function") refreshers[key]();
+        document.getElementById(`${key}-card`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      select.addEventListener("change", (e) => show(e.target.value));
+      prev.addEventListener("click", () => {
+        const idx = types.findIndex((t) => t.key === current);
+        const nextIdx = (idx - 1 + types.length) % types.length;
+        show(types[nextIdx].key);
+      });
+      next.addEventListener("click", () => {
+        const idx = types.findIndex((t) => t.key === current);
+        const nextIdx = (idx + 1) % types.length;
+        show(types[nextIdx].key);
+      });
+      refreshBtn.addEventListener("click", () => {
+        if (typeof refreshers[current] === "function") refreshers[current]();
+      });
+
+      show(current, true);
+    })();
+  </script>
+</body>
+</html>
